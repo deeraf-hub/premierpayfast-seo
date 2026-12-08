@@ -21,7 +21,14 @@ Netlify only runs the Next.js dashboard. The API needs an always-on server for t
 3. **Connect the two.** If the Netlify URL differs from what you gave Render, update the four URL variables on Render (the service restarts automatically).
 4. Run the [smoke test](#post-deployment-smoke-test) at the Netlify URL.
 
-**Cost (approx.):** Netlify free tier; Render Starter web service about $7/month, Basic PostgreSQL about $6–7/month, disk about $0.25/GB/month. Render's free web instances sleep when idle, which stops the scheduler, so they are not suitable here.
+**Current setup: Render free plan.** `render.yaml` uses Render's free web service and free PostgreSQL so the platform can be tried at no cost. Limits:
+- The API sleeps after 15 minutes idle. The first request then takes about a minute, and scheduled jobs are missed while it sleeps.
+- Generated report files are lost on restart; they can be downloaded again by regenerating the report.
+- **The free database is deleted 30 days after creation.**
+
+To keep the platform, upgrade both in the Render dashboard before day 30 (*ppf-seo-db → Upgrade*, *ppf-seo-api → Settings → Instance type*), or change the plans in `render.yaml` as its comments describe. Data is kept when upgrading.
+
+**Cost when upgraded (approx.):** Netlify free tier; Render Starter web service about $7/month, Basic PostgreSQL about $6–7/month, disk about $0.25/GB/month. Render's free web instances sleep when idle, which stops the scheduler, so they are not suitable here.
 
 **Custom domain:** add it in Netlify (for example `seo.premierpayfast.com`), then set the four URL variables on Render to it and update the Google OAuth redirect URI in Google Cloud.
 

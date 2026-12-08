@@ -8,13 +8,12 @@ services:
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: .
     region: singapore          # closest Render region to Pakistan
-    plan: starter              # always-on instance (required for the scheduler); free instances sleep
+    # FREE plan: sleeps after 15 min idle (scheduled jobs are missed while asleep) and has no persistent disk,
+    # so generated report files are lost on restart. For production switch to `plan: starter` and add:
+    #   disk: { name: ppf-seo-data, mountPath: /data, sizeGB: 1 }
+    plan: free
     healthCheckPath: /api/health
     autoDeploy: true
-    disk:
-      name: ppf-seo-data       # generated reports and exports
-      mountPath: /data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
@@ -52,6 +51,6 @@ databases:
     databaseName: ppf_seo
     user: ppf
     region: singapore
-    plan: basic-256mb
+    plan: free                 # FREE Postgres expires 30 days after creation: upgrade (e.g. basic-256mb) before then to keep the data
     postgresMajorVersion: "16"
     ipAllowList: []            # no access from outside Render; the API uses the internal connection
