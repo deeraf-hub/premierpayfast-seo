@@ -1,0 +1,64 @@
+# Premier PayFast SEO Intelligence - full stack (PostgreSQL + API/scheduler + dashboard)
+#
+#   1. cp .env.example .env   and set JWT_SECRET, CREDENTIALS_MASTER_KEY, ADMIN_PASSWORD, POSTGRES_PASSWORD
+#   2. docker compose up -d --build
+#   3. open http://localhost:3000
+#
+# Only the dashboard is published. The API is reached through the dashboard's /api proxy,
+# so the Google OAuth redirect URI is http(s)://<dashboard-host>/api/v1/integrations/google/oauth/callback
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ppf_seo
+      POSTGRES_USER: ppf
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ppf -d ppf_seo"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://ppf:${POSTGRES_PASSWORD}@db:5432/ppf_seo
+      DATA_DIR: /data
+      PUBLIC_API_URL: ${DASHBOARD_URL:-http://localhost:3000}
+      DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:3000}
+      CORS_ORIGINS: ${DASHBOARD_URL:-http://localhost:3000}
+      GOOGLE_OAUTH_REDIRECT_URI: ${DASHBOARD_URL:-http://localhost:3000}/api/v1/integrations/google/oauth/callback
+      # Keep true behind HTTPS. Set COOKIE_SECURE=false in .env only for plain-HTTP local testing.
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    volumes:
+      - apidata:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "4000"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        API_INTERNAL_URL: http://api:4000
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+
+volumes:
+  pgdata:
+  apidata:

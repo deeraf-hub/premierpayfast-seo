@@ -1,0 +1,57 @@
+# Render Blueprint: Premier PayFast SEO Intelligence API + PostgreSQL
+# Render dashboard -> New -> Blueprint -> pick this repository. Values marked "sync: false" are asked for on creation.
+# The dashboard is hosted separately on Netlify (see netlify.toml) and reaches this API through its /api proxy.
+services:
+  - type: web
+    name: ppf-seo-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    region: singapore          # closest Render region to Pakistan
+    plan: starter              # always-on instance (required for the scheduler); free instances sleep
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: ppf-seo-data       # generated reports and exports
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /data
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ppf-seo-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CREDENTIALS_MASTER_KEY
+        generateValue: true    # back this value up: stored integration credentials cannot be decrypted without it
+      - key: ADMIN_EMAIL
+        value: admin@premierpayfast.local
+      - key: ADMIN_PASSWORD
+        sync: false            # choose the first admin password (min 8 chars); change it again after first login
+      - key: DASHBOARD_URL
+        sync: false            # e.g. https://premierpayfast-seo.netlify.app (your Netlify site URL, no trailing slash)
+      - key: PUBLIC_API_URL
+        sync: false            # same value as DASHBOARD_URL (the API is reached through the dashboard)
+      - key: CORS_ORIGINS
+        sync: false            # same value as DASHBOARD_URL
+      - key: GOOGLE_OAUTH_REDIRECT_URI
+        sync: false            # <DASHBOARD_URL>/api/v1/integrations/google/oauth/callback
+      - key: SCHEDULER_ENABLED
+        value: "true"
+      - key: SCHEDULER_TIMEZONE
+        value: Asia/Karachi
+      - key: TZ
+        value: Asia/Karachi
+
+databases:
+  - name: ppf-seo-db
+    databaseName: ppf_seo
+    user: ppf
+    region: singapore
+    plan: basic-256mb
+    postgresMajorVersion: "16"
+    ipAllowList: []            # no access from outside Render; the API uses the internal connection

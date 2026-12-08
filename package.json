@@ -1,0 +1,25 @@
+{
+  "name": "premier-payfast-seo-intelligence",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Premier PayFast SEO Intelligence - AI-powered SEO management and automation platform",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "npm run dev -w @ppf/api",
+    "dev:web": "npm run dev -w @ppf/web",
+    "build": "npm run build -w @ppf/api && npm run build -w @ppf/web",
+    "start": "node scripts/start.mjs",
+    "start:api": "npm run start -w @ppf/api",
+    "start:web": "npm run start -w @ppf/web",
+    "typecheck": "npm run typecheck -w @ppf/api && npm run typecheck -w @ppf/web",
+    "test": "npm run test -w @ppf/api",
+    "audit:run": "npm run audit:run -w @ppf/api",
+    "admin:reset-password": "npm run admin:reset-password -w @ppf/api --"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

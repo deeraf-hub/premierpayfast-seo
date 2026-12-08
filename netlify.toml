@@ -1,0 +1,12 @@
+# Netlify: Premier PayFast SEO Intelligence dashboard (Next.js)
+# Required site environment variable (Site configuration -> Environment variables), set BEFORE the first build:
+#   API_INTERNAL_URL = https://<your-render-service>.onrender.com   (no trailing slash)
+# Next.js bakes the /api/* proxy target in at build time, so redeploy after changing it.
+[build]
+  base = "apps/web"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"

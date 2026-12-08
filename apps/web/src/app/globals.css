@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 222 30% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 30% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 30% 11%;
+    --primary: 214 74% 46%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 95%;
+    --secondary-foreground: 222 30% 15%;
+    --muted: 220 14% 95%;
+    --muted-foreground: 220 9% 40%;
+    --accent: 214 60% 95%;
+    --accent-foreground: 214 74% 30%;
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 89%;
+    --input: 220 13% 85%;
+    --ring: 214 74% 46%;
+    --radius: 0.6rem;
+    --sidebar: 222 40% 10%;
+    --sidebar-foreground: 220 20% 92%;
+    --sidebar-muted: 220 12% 62%;
+    --sidebar-active: 214 60% 22%;
+
+    /* Data-viz roles (validated reference palette, light) */
+    --chart-surface: #ffffff;
+    --chart-ink: #191919;
+    --chart-ink-2: #666666;
+    --chart-grid: #e7e7e7;
+    --chart-axis: #c2c2c2;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --series-5: #ee7fac;
+    --series-6: #008a17;
+    --series-7: #6a4ce2;
+    --series-8: #ec4647;
+    --status-good: #0aac23;
+    --status-warning: #fbb315;
+    --status-serious: #f18a59;
+    --status-critical: #dc3c3d;
+    --delta-up: #006c10;
+    --delta-down: #c62f30;
+  }
+
+  .dark {
+    --background: 222 25% 7%;
+    --foreground: 220 15% 93%;
+    --card: 222 22% 10%;
+    --card-foreground: 220 15% 93%;
+    --popover: 222 22% 11%;
+    --popover-foreground: 220 15% 93%;
+    --primary: 212 82% 57%;
+    --primary-foreground: 222 40% 8%;
+    --secondary: 222 16% 16%;
+    --secondary-foreground: 220 15% 90%;
+    --muted: 222 16% 15%;
+    --muted-foreground: 220 9% 62%;
+    --accent: 214 35% 18%;
+    --accent-foreground: 212 80% 80%;
+    --destructive: 0 65% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 222 14% 19%;
+    --input: 222 14% 24%;
+    --ring: 212 82% 57%;
+    --sidebar: 222 30% 6%;
+    --sidebar-foreground: 220 15% 90%;
+    --sidebar-muted: 220 10% 55%;
+    --sidebar-active: 214 45% 20%;
+
+    --chart-surface: #191919;
+    --chart-ink: #efefef;
+    --chart-ink-2: #9c9c9c;
+    --chart-grid: #303030;
+    --chart-axis: #474747;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+    --delta-up: #53c556;
+    --delta-down: #eb6263;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+}
+
+/* Recharts tweaks so charts follow the theme */
+.recharts-cartesian-axis-tick-value {
+  fill: var(--chart-ink-2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.recharts-cartesian-grid line {
+  stroke: var(--chart-grid);
+}
+.recharts-cartesian-axis-line {
+  stroke: var(--chart-axis);
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+}
