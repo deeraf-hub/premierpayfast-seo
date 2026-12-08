@@ -50,10 +50,14 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-3 text-white">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-blue-700 text-lg font-bold shadow-lg">P</div>
-          <div>
-            <div className="text-lg font-semibold leading-tight">Premier PayFast</div>
-            <div className="text-xs text-slate-400">SEO Intelligence platform</div>
+          <div className="rounded-lg bg-white px-3 py-2 shadow-lg">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/premier-payfast-logo.png" alt="Premier PayFast" width={473} height={107} className="h-8 w-auto" />
+          </div>
+          <div className="text-sm leading-tight text-slate-300">
+            SEO Intelligence
+            <br />
+            platform
           </div>
         </div>
         <Card className="p-6">

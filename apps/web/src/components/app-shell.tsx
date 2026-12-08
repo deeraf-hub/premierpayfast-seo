@@ -29,10 +29,15 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-14 items-center gap-2.5 border-b border-white/5 px-4">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-br from-sky-500 to-blue-700 text-sm font-bold text-white shadow">P</div>
-        <div className="min-w-0 leading-tight">
-          <div className="truncate text-sm font-semibold">Premier PayFast</div>
-          <div className="truncate text-[11px] text-sidebar-muted">SEO Intelligence</div>
+        {/* Brand wordmark on a white plate: the navy logo needs a light background on the dark sidebar. */}
+        <Link href="/" onClick={onNavigate} className="flex shrink-0 items-center rounded-md bg-white px-2 py-1.5 shadow-sm">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/premier-payfast-logo.png" alt="Premier PayFast" width={473} height={107} className="h-6 w-auto" />
+        </Link>
+        <div className="min-w-0 text-[11px] font-medium leading-tight text-sidebar-muted">
+          SEO
+          <br />
+          Intelligence
         </div>
       </div>
       <div className="flex-1 overflow-y-auto px-2 py-3 scrollbar-thin">
@@ -183,6 +188,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu />
           </Button>
+          <Link href="/" className="hidden shrink-0 items-center rounded-md bg-white px-1.5 py-1 ring-1 ring-black/5 sm:flex lg:hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/premier-payfast-logo.png" alt="Premier PayFast" width={473} height={107} className="h-5 w-auto" />
+          </Link>
           <ProjectSwitcher />
           <div className="ml-auto flex items-center gap-1">
             {user.mustChangePassword ? (
