@@ -1,5 +1,20 @@
 # Deployment guide
 
+## Current hosting: Vercel (dashboard) + Render (API, scheduler, PostgreSQL)
+
+This works the same way as the Netlify option below; only the dashboard host differs.
+
+1. **Render:** create the Blueprint from `render.yaml` (free plan). When it asks for the URL variables, use the Vercel address, for example `https://premierpayfast-seo.vercel.app`:
+   - `DASHBOARD_URL`, `PUBLIC_API_URL`, `CORS_ORIGINS`: the Vercel address.
+   - `GOOGLE_OAUTH_REDIRECT_URI`: `https://premierpayfast-seo.vercel.app/api/v1/integrations/google/oauth/callback`.
+2. **Vercel:** go to *Add New → Project → Import* `premierpayfast-seo` from GitHub, then:
+   - **Project Name:** `premierpayfast-seo`
+   - **Root Directory:** `apps/web` (framework is detected as Next.js; leave the build settings at their defaults)
+   - **Environment Variable:** `API_INTERNAL_URL = https://ppf-seo-api.onrender.com`. Use your Render service's address if it differs, with no trailing slash.
+
+   Click **Deploy**. Vercel redeploys automatically on every push to `main`. Next.js fixes `API_INTERNAL_URL` into the build, so redeploy after changing it.
+3. If either address differs from the one you entered on the other service, update it there: the Render URL variables, or `API_INTERNAL_URL` on Vercel followed by a redeploy.
+
 ## Option 0: Netlify (dashboard) + Render (API, scheduler, PostgreSQL)
 
 Netlify only runs the Next.js dashboard. The API needs an always-on server for the scheduler, crawls and report generation, plus persistent storage. Those run on Render. The browser only ever talks to the Netlify address, because the dashboard forwards `/api/*` to Render. That keeps the session cookie on one domain.
