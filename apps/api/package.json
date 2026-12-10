@@ -13,7 +13,8 @@
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "audit:run": "tsx src/cli/run-audit.ts",
     "db:migrate": "tsx src/cli/migrate.ts",
-    "admin:reset-password": "tsx src/cli/reset-password.ts"
+    "admin:reset-password": "tsx src/cli/reset-password.ts",
+    "admin:hash-password": "tsx src/cli/hash-password.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",

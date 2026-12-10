@@ -24,6 +24,28 @@ async function loadOrCreateSecret(db: Db, name: string, bytes: number): Promise<
   return row.value;
 }
 
+/**
+ * ADMIN_PASSWORD_HASH (a scrypt hash made with `npm run admin:hash-password`) sets the
+ * administrator's password without the plain password ever being stored in the hosting
+ * dashboard. Each distinct hash is applied once, so a password changed later in the app
+ * is not overwritten on the next cold start.
+ */
+async function applyAdminPasswordHash(db: Db, log: (msg: string) => void): Promise<void> {
+  const hash = process.env.ADMIN_PASSWORD_HASH?.trim();
+  if (!hash) return;
+  if (!/^scrypt\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/.test(hash)) {
+    log("ADMIN_PASSWORD_HASH ignored: not a scrypt hash");
+    return;
+  }
+  const applied = await db.get<{ value: string }>("SELECT value FROM app_secrets WHERE name = 'admin_hash_applied'");
+  if (applied?.value === hash) return;
+  const now = new Date().toISOString();
+  await db.run("UPDATE users SET password_hash = ?, is_active = 1, must_change_password = 0, updated_at = ? WHERE email = ?", [hash, now, config.ADMIN_EMAIL.toLowerCase()]);
+  await db.run("DELETE FROM app_secrets WHERE name = 'admin_hash_applied'");
+  await db.run("INSERT INTO app_secrets (name, value) VALUES ('admin_hash_applied', ?)", [hash]);
+  log(`administrator password set from ADMIN_PASSWORD_HASH for ${config.ADMIN_EMAIL}`);
+}
+
 function bearerMatches(header: string | undefined, secret: string): boolean {
   if (!header || !secret) return false;
   const a = Buffer.from(header);
@@ -60,6 +82,7 @@ async function init(): Promise<FastifyInstance> {
   if (applied.length) log(`applied migrations: ${applied.join(", ")}`);
   registerDefaultJobs();
   await seedDatabase(db, log);
+  await applyAdminPasswordHash(db, log);
 
   const app = await buildApp(db, { version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "serverless" });
   app.get("/api/cron/run-due", async (request, reply) => {
