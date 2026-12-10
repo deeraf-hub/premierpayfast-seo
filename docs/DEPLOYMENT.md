@@ -1,19 +1,28 @@
 # Deployment guide
 
-## Current hosting: Vercel (dashboard) + Render (API, scheduler, PostgreSQL)
+## Current hosting: everything on Vercel (free Hobby plan)
 
-This works the same way as the Netlify option below; only the dashboard host differs.
+| Piece | Vercel project | Address | Root directory |
+|---|---|---|---|
+| Dashboard (Next.js) | `premierpayfast-seo` | https://premierpayfast-seo.vercel.app | `apps/web` |
+| API (Fastify as one serverless function) | `ppf-seo-api` | https://ppf-seo-api.vercel.app | `apps/api` |
+| Database | Neon Postgres `ppf-seo-db` (free), connected to `ppf-seo-api` | n/a | n/a |
 
-1. **Render:** create the Blueprint from `render.yaml` (free plan). When it asks for the URL variables, use the Vercel address, for example `https://premierpayfast-seo.vercel.app`:
-   - `DASHBOARD_URL`, `PUBLIC_API_URL`, `CORS_ORIGINS`: the Vercel address.
-   - `GOOGLE_OAUTH_REDIRECT_URI`: `https://premierpayfast-seo.vercel.app/api/v1/integrations/google/oauth/callback`.
-2. **Vercel:** go to *Add New → Project → Import* `premierpayfast-seo` from GitHub, then:
-   - **Project Name:** `premierpayfast-seo`
-   - **Root Directory:** `apps/web` (framework is detected as Next.js; leave the build settings at their defaults)
-   - **Environment Variable:** `API_INTERNAL_URL = https://ppf-seo-api.onrender.com`. Use your Render service's address if it differs, with no trailing slash.
+The browser only talks to the dashboard address. The dashboard forwards `/api/*` to the API (`API_INTERNAL_URL`), so the session cookie stays on one domain. Both projects redeploy automatically on every push to `main`.
 
-   Click **Deploy**. Vercel redeploys automatically on every push to `main`. Next.js fixes `API_INTERNAL_URL` into the build, so redeploy after changing it.
-3. If either address differs from the one you entered on the other service, update it there: the Render URL variables, or `API_INTERNAL_URL` on Vercel followed by a redeploy.
+**How the API runs on Vercel**
+- `apps/api/vercel.json` routes every request to `apps/api/api/index.js`, which serves the app built from `dist/` (`src/serverless.ts`). Each cold start runs migrations and seeding, which are idempotent.
+- **Scheduler:** there are no in-process timers. A Vercel cron calls `GET /api/cron/run-due` once a day at 23:00 UTC (04:00 Asia/Karachi). It runs every job that is due, one after another, for up to 4 minutes; jobs that don't fit run the next day. The Hobby plan allows only daily crons, so hourly or weekly-at-a-set-hour schedules run at most once a day.
+- **Crawls, GSC syncs and "run now" jobs** continue after the response (`waitUntil`) for up to 300 seconds. Larger crawls are cut off at that limit, so `CRAWLER_MAX_PAGES` is set to 150.
+- **Files:** `DATA_DIR=/tmp/ppf-data` is temporary. Report files are rebuilt when downloaded after a cold start.
+- **Secrets:** `JWT_SECRET`, `CREDENTIALS_MASTER_KEY` and the cron secret are generated on first start and stored in the `app_secrets` table. For stronger separation, set `CREDENTIALS_MASTER_KEY` (64 hex characters) and `JWT_SECRET` as Secret environment variables yourself. Note that changing the master key makes previously saved integration credentials unreadable, so re-enter them afterwards.
+- **Admin password:** set without storing the plain password in Vercel. Run `npm run admin:hash-password -- "<new password>"`, put the output in the `ADMIN_PASSWORD_HASH` variable of `ppf-seo-api`, and redeploy. Each new hash is applied once, so a password changed later in the app is kept.
+
+**API environment variables (`ppf-seo-api`):** `NODE_ENV=production`, `DATA_DIR=/tmp/ppf-data`, `LOG_LEVEL=info`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `DASHBOARD_URL` / `PUBLIC_API_URL` / `CORS_ORIGINS` = the dashboard address, `GOOGLE_OAUTH_REDIRECT_URI` = dashboard address + `/api/v1/integrations/google/oauth/callback`, `SCHEDULER_ENABLED=false`, `SCHEDULER_TIMEZONE=Asia/Karachi`, `CRAWLER_MAX_PAGES=150`. `DATABASE_URL` comes from the Neon connection. Add integration keys (Gemini, PageSpeed, Google OAuth, DataForSEO) here as Secret variables when you have them.
+
+**Dashboard environment variables (`premierpayfast-seo`):** `API_INTERNAL_URL=https://ppf-seo-api.vercel.app`. This value is built into the dashboard, so redeploy it without the build cache after changing it.
+
+**Free-plan limits to know:** Neon free tier is 0.5–1 GB storage and 100 compute-hours a month; the database sleeps when idle, so the first request takes a few seconds. Vercel Hobby is for non-commercial use, so move to Vercel Pro for business use.
 
 ## Option 0: Netlify (dashboard) + Render (API, scheduler, PostgreSQL)
 

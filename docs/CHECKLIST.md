@@ -23,7 +23,8 @@ Legend:
 | TypeScript typecheck (API + web) | ✅ | |
 | Docker (api, web) + docker-compose with PostgreSQL | 🛠 | Written. The API image's build steps were run natively; the images themselves haven't been built (no Docker on the build machine) |
 | PostgreSQL adapter | ✅ | Migrations, seed, 103 GET endpoints, writes, reports and scheduled jobs tested against PostgreSQL (PGlite). Fixed: numeric counts, the insert-id lookup inside transactions, and one untyped parameter |
-| Netlify (dashboard) + Render (API + PostgreSQL) config | 🛠 | `netlify.toml` and `render.yaml` written; not deployed yet (needs a GitHub repository and your accounts) |
+| Live hosting on Vercel: dashboard + API (serverless) + Neon Postgres | ✅ | Deployed 10 Dec 2026. Tested live: sign-in, session, project data, and a 5-page crawl that completed in about 80 s. The daily cron is configured but hasn't run yet. |
+| Netlify / Render alternatives | 🛠 | `netlify.toml` and `render.yaml` kept as alternatives; not deployed |
 
 ## Modules
 
