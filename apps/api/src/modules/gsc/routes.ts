@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { RouteModule } from "../../app.js";
 import { auditFromRequest } from "../../core/audit.js";
+import { background } from "../../core/background.js";
 import { requireAuth, requireWriter } from "../../core/auth.js";
 import { AppError, badRequest } from "../../core/errors.js";
 import { getDataSource } from "../../core/datasources.js";
@@ -262,7 +263,7 @@ const routes: RouteModule = async (app, { db }) => {
       const stats = await syncGsc(db, projectId, opts);
       return { status: "completed", stats };
     }
-    void syncGsc(db, projectId, opts).catch((err) => app.log.warn({ projectId, err: (err as Error).message }, "GSC sync failed"));
+    void background(syncGsc(db, projectId, opts)).catch((err) => app.log.warn({ projectId, err: (err as Error).message }, "GSC sync failed"));
     return reply.status(202).send({ status: "started", state: gscSyncState(projectId) });
   });
 

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { RouteModule } from "../../app.js";
 import { auditFromRequest } from "../../core/audit.js";
+import { background } from "../../core/background.js";
 import { requireAuth, requireWriter } from "../../core/auth.js";
 import { badRequest, conflict, notFound } from "../../core/errors.js";
 import { idParam, loadProject, paging, parseWith } from "../../core/request.js";
@@ -72,13 +73,15 @@ const routes: RouteModule = async (app, { db }) => {
     ).lastId as number;
     await auditFromRequest(db, request, { action: "crawl.started", entity: "crawl", entityId: crawlId, projectId, details: body });
     // Fire and forget: progress is polled via GET /crawls/:crawlId.
-    void runCrawl(db, project, {
-      crawlId,
-      mode: body.mode,
-      triggeredBy: `user:${request.user?.id ?? 0}`,
-      settings: { maxPages: body.maxPages, checkExternalLinks: body.checkExternalLinks, checkImages: body.checkImages, spellCheck: body.spellCheck },
-      log: (m) => app.log.info({ crawlId }, m),
-    });
+    void background(
+      runCrawl(db, project, {
+        crawlId,
+        mode: body.mode,
+        triggeredBy: `user:${request.user?.id ?? 0}`,
+        settings: { maxPages: body.maxPages, checkExternalLinks: body.checkExternalLinks, checkImages: body.checkImages, spellCheck: body.spellCheck },
+        log: (m) => app.log.info({ crawlId }, m),
+      }),
+    );
     return reply.status(202).send({ crawlId, status: "queued" });
   });
 

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { RouteModule } from "../../app.js";
 import { auditFromRequest } from "../../core/audit.js";
+import { background } from "../../core/background.js";
 import { requireAuth, requireManager, requireWriter } from "../../core/auth.js";
 import { badRequest, notFound } from "../../core/errors.js";
 import { idParam, loadProject, paging, parseWith } from "../../core/request.js";
@@ -68,7 +69,7 @@ const routes: RouteModule = async (app, { db }) => {
     if (isJobRunning(projectId, key)) throw badRequest("Job is already running");
     await auditFromRequest(db, request, { action: "job.run_now", entity: "job", entityId: key, projectId });
     const wait = (request.query as { wait?: string }).wait === "true";
-    const promise = runJob(db, project, key, "manual");
+    const promise = background(runJob(db, project, key, "manual"));
     if (wait) return promise;
     promise.catch((err) => app.log.error({ err }, `job ${key} failed`));
     return reply.status(202).send({ ok: true, key, status: "started" });

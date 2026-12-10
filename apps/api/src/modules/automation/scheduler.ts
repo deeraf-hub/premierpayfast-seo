@@ -244,6 +244,42 @@ export async function startScheduler(db: Db, log: (msg: string) => void): Promis
   log(config.SCHEDULER_ENABLED ? `scheduler armed: ${n} timer(s), timezone ${config.SCHEDULER_TIMEZONE}` : "scheduler disabled (SCHEDULER_ENABLED=false)");
 }
 
+/**
+ * Serverless hosting has no long-lived timers. A platform cron calls this instead: it runs,
+ * one after another, every enabled job whose next run time has passed, until the time budget
+ * is used up. Jobs that do not fit stay due and run on the next call.
+ */
+export async function runDueJobs(db: Db, budgetMs: number, log: (msg: string) => void = () => undefined): Promise<Array<{ projectId: number; key: string; status: string }>> {
+  schedulerDb = db;
+  schedulerLog = log;
+  const deadline = Date.now() + budgetMs;
+  const projects = await db.all<ProjectRow>("SELECT * FROM projects WHERE is_active = 1");
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  for (const p of projects) await ensureDefaultJobs(db, p.id, p.timezone || config.SCHEDULER_TIMEZONE);
+  const now = new Date().toISOString();
+  const rows = await db.all<{ project_id: number; job_key: string; schedule_cron: string; timezone: string; next_run_at: string | null }>(
+    "SELECT project_id, job_key, schedule_cron, timezone, next_run_at FROM jobs WHERE is_enabled = 1 ORDER BY next_run_at",
+  );
+  const results: Array<{ projectId: number; key: string; status: string }> = [];
+  for (const r of rows) {
+    const project = byId.get(r.project_id);
+    if (!project || !definitions.has(r.job_key)) continue;
+    if (!r.next_run_at) {
+      await update(db, "jobs", { next_run_at: nextCronRun(r.schedule_cron, r.timezone)?.toISOString() ?? null }, "project_id = ? AND job_key = ?", [r.project_id, r.job_key]);
+      continue;
+    }
+    if (r.next_run_at > now) continue;
+    if (Date.now() >= deadline) break;
+    try {
+      const res = await runJob(db, project, r.job_key, "schedule");
+      results.push({ projectId: r.project_id, key: r.job_key, status: res.status });
+    } catch (err) {
+      results.push({ projectId: r.project_id, key: r.job_key, status: `error: ${err instanceof Error ? err.message : String(err)}` });
+    }
+  }
+  return results;
+}
+
 export function stopScheduler(): void {
   for (const t of timers.values()) t.stop();
   timers.clear();
